@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>8-Wochen Themenplaner mit Jahreskalender</title>
+<style>
+  body { font-family: Arial, sans-serif; padding: 20px; }
+  table { border-collapse: collapse; width: 100%; max-width: 1000px; margin-top: 20px; }
+  th, td { border: 1px solid #ccc; padding: 10px; text-align: center; vertical-align: top; }
+  input { width: 90%; padding: 5px; }
+  textarea { width: 100%; padding: 10px; margin-top: 10px; box-sizing: border-box; font-family: Arial, sans-serif; }
+  button { margin-top: 10px; padding: 10px 15px; cursor: pointer; }
+  th { background-color: #f4f4f4; }
+  .friday { background-color: #ffe0e0; }
+  .info-input { width: 100%; box-sizing: border-box; }
+
+  /* Breite der Spalten */
+  th, td { width: calc(100% / 8); } /* 7 Wochentage + 1 Info-Spalte */
+  th:last-child, td:last-child { width: calc(2 * 100% / 8); } /* Information doppelt so breit */
+  
+  #fridaysList { margin-top: 10px; }
+  #fridaysList li { cursor: pointer; color: blue; text-decoration: underline; margin-bottom: 5px; }
+</style>
+</head>
+<body>
+
+<h2>8-Wochen Themenplaner</h2>
+
+<!-- Notizenfeld -->
+<textarea id="notes" rows="3" placeholder="Kurze Notizen hier..."></textarea>
+
+<!-- 8-Wochen-Tabelle -->
+<table id="calendar">
+  <thead>
+    <tr id="headerRow"></tr>
+  </thead>
+  <tbody id="bodyRows"></tbody>
+</table>
+
+<button id="saveBtn">Speichern</button>
+<button id="clearBtn">Löschen</button>
+
+<hr>
+
+<h3>Jahreskalender / Freitag-Checker</h3>
+<label for="monthSelect">Monat:</label>
+<select id="monthSelect"></select>
+
+<label for="yearSelect">Jahr:</label>
+<select id="yearSelect"></select>
+
+<ul id="fridaysList"></ul>
+
+<script>
+const days = ['Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag','Sonntag'];
+
+// Hilfsfunktion: Montag der aktuellen Woche
+function getMonday(d) {
+  d = new Date(d);
+  const day = d.getDay();
+  const diff = d.getDate() - (day === 0 ? 6 : day - 1);
+  return new Date(d.setDate(diff));
+}
+
+// Notizen aus localStorage laden
+const notesArea = document.getElementById('notes');
+const storedNotes = localStorage.getItem('generalNotes');
+if(storedNotes) notesArea.value = storedNotes;
+
+// Tabelle dynamisch erstellen
+const headerRow = document.getElementById('headerRow');
+days.forEach(day => {
+  const th = document.createElement('th');
+  th.textContent = day;
+  headerRow.appendChild(th);
+});
+
+// Neue Spalte für Informationen
+const infoTh = document.createElement('th');
+infoTh.textContent = 'Themen';
+headerRow.appendChild(infoTh);
+
+const bodyRows = document.getElementById('bodyRows');
+const startMonday = getMonday(new Date());
+
+// 8 Wochen erstellen
+for(let week=0; week<8; week++){
+  const tr = document.createElement('tr');
+  for(let d=0; d<7; d++){
+    const td = document.createElement('td');
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.id = `week${week}_day${d}`;
+    if(d===4) td.classList.add('friday'); // Freitag markieren
+    const stored = localStorage.getItem(input.id);
+    if(stored) input.value = stored;
+    td.appendChild(input);
+    tr.appendChild(td);
+  }
+  // Information-Spalte
+  const infoTd = document.createElement('td');
+  const infoInput = document.createElement('input');
+  infoInput.type = 'text';
+  infoInput.id = `week${week}_info`;
+  infoInput.classList.add('info-input');
+  const storedInfo = localStorage.getItem(infoInput.id);
+  if(storedInfo) infoInput.value = storedInfo;
+  infoTd.appendChild(infoInput);
+  tr.appendChild(infoTd);
+
+  bodyRows.appendChild(tr);
+}
+
+// Speichern
+document.getElementById('saveBtn').addEventListener('click', () => {
+  for(let week=0; week<8; week++){
+    for(let d=0; d<7; d++){
+      const input = document.getElementById(`week${week}_day${d}`);
+      localStorage.setItem(input.id, input.value);
+    }
+    const infoInput = document.getElementById(`week${week}_info`);
+    localStorage.setItem(infoInput.id, infoInput.value);
+  }
+  localStorage.setItem('generalNotes', notesArea.value);
+  alert('Alles gespeichert!');
+});
+
+// Löschen
+document.getElementById('clearBtn').addEventListener('click', () => {
+  for(let week=0; week<8; week++){
+    for(let d=0; d<7; d++){
+      const input = document.getElementById(`week${week}_day${d}`);
+      input.value = '';
+      localStorage.removeItem(input.id);
+    }
+    const infoInput = document.getElementById(`week${week}_info`);
+    infoInput.value = '';
+    localStorage.removeItem(infoInput.id);
+  }
+  notesArea.value = '';
+  localStorage.removeItem('generalNotes');
+});
+
+// --- Jahreskalender / Freitag-Checker ---
+const monthSelect = document.getElementById('monthSelect');
+const yearSelect = document.getElementById('yearSelect');
+const fridaysList = document.getElementById('fridaysList');
+
+// Monate füllen
+const months = [
+  'Januar','Februar','März','April','Mai','Juni',
+  'Juli','August','September','Oktober','November','Dezember'
+];
+months.forEach((m, i) => {
+  const option = document.createElement('option');
+  option.value = i;
+  option.textContent = m;
+  monthSelect.appendChild(option);
+});
+
+// Jahre füllen (2023–2026)
+for(let y=2023; y<=2026; y++){
+  const option = document.createElement('option');
+  option.value = y;
+  option.textContent = y;
+  yearSelect.appendChild(option);
+}
+
+// Funktion: Freitage in Liste und Tabelle eintragen
+function showFridays() {
+  fridaysList.innerHTML = '';
+
+  const month = parseInt(monthSelect.value);
+  const year = parseInt(yearSelect.value);
+
+  // Montag der ersten Woche in der Tabelle
+  const tableMonday = getMonday(new Date());
+
+  let date = new Date(year, month, 1);
+  while(date.getMonth() === month){
+    if(date.getDay() === 5){ // Freitag
+      const li = document.createElement('li');
+      li.textContent = date.toLocaleDateString('de-DE', { weekday: 'long', day: '2-digit', month: '2-digit', year: 'numeric' });
+
+      // Klickbar: Datum in Tabelle eintragen
+      li.addEventListener('click', () => {
+        for(let week=0; week<8; week++){
+          const fridayInput = document.getElementById(`week${week}_day4`);
+          const weekStart = new Date(tableMonday);
+          weekStart.setDate(tableMonday.getDate() + week * 7);
+
+          const friMonday = getMonday(date);
+          if(friMonday.getTime() === weekStart.getTime()){
+            fridayInput.value = date.getDate() + '.' + (date.getMonth()+1) + '.' + date.getFullYear();
+          }
+        }
+      });
+
+      fridaysList.appendChild(li);
+    }
+    date.setDate(date.getDate() + 1);
+  }
+
+  // Tabelle aktualisieren: nur leere Freitagsfelder automatisch füllen
+  for(let week=0; week<8; week++){
+    const fridayInput = document.getElementById(`week${week}_day4`);
+    if(fridayInput.value.trim() === '') { // nur wenn leer
+      const weekStart = new Date(tableMonday);
+      weekStart.setDate(tableMonday.getDate() + week * 7);
+
+      let filled = false;
+      date = new Date(year, month, 1);
+      while(date.getMonth() === month && !filled){
+        if(date.getDay() === 5){
+          const friMonday = getMonday(date);
+          if(friMonday.getTime() === weekStart.getTime()){
+            fridayInput.value = date.getDate() + '.' + (date.getMonth()+1) + '.' + date.getFullYear();
+            filled = true;
+          }
+        }
+        date.setDate(date.getDate() + 1);
+      }
+    }
+  }
+}
+
+// Standardwerte: aktueller Monat/Jahr
+const today = new Date();
+monthSelect.value = today.getMonth();
+yearSelect.value = today.getFullYear();
+showFridays();
+
+// Eventlistener
+monthSelect.addEventListener('change', showFridays);
+yearSelect.addEventListener('change', showFridays);
+</script>
+
+</body>
+</html>
